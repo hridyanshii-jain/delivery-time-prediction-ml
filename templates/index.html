@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Delivery Time Prediction</title>
+<meta name="description" content="Predict delivery time instantly using a trained Random Forest machine learning model.">
+
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<link rel="stylesheet"
+href="{{ url_for('static', filename='style.css') }}"></head>
+<body>
+
+<!-- ===================== NAVBAR ===================== -->
+<header class="navbar">
+  <div class="navbar-inner">
+    <a href="#" class="brand">
+      <span class="brand-mark"><i class="fa-solid fa-route"></i></span>
+      DelivrAI
+    </a>
+    <nav class="nav-links">
+      <a href="#predict">Prediction</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#model">Model</a>
+    </nav>
+    <a href="#predict" class="nav-cta">Start Prediction</a>
+  </div>
+</header>
+
+<!-- ===================== HERO ===================== -->
+<section class="hero">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <span class="eyebrow"><i class="fa-solid fa-bolt"></i> Machine Learning &middot; Random Forest</span>
+      <h1>Know exactly when<br>your <span>delivery arrives.</span></h1>
+      <p class="lead">
+        Enter the route, the weather, and the traffic — our model predicts the delivery
+        time before the rider even leaves the store.
+      </p>
+      <div class="hero-actions">
+        <a href="#predict" class="btn-primary">
+          <i class="fa-solid fa-play"></i> Start Prediction
+        </a>
+        <a href="#how-it-works" class="btn-ghost">
+          <i class="fa-regular fa-circle-question"></i> How it works
+        </a>
+      </div>
+      <div class="hero-stats">
+        <div><strong>92%</strong><span>Model R&sup2; accuracy</span></div>
+        <div><strong>5,000</strong><span>Training records</span></div>
+        <div><strong>&lt;1s</strong><span>Prediction time</span></div>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="route-card">
+        <div class="route-card-header">
+          <span class="label"><i class="fa-regular fa-clock"></i> Live route preview</span>
+          <span class="pill-live">Tracking</span>
+        </div>
+        <div class="route-svg-wrap">
+          <svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="pathGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#818cf8"/>
+              </linearGradient>
+            </defs>
+            <path d="M 20 130 C 90 40, 210 210, 380 60" fill="none" stroke="url(#pathGrad)" stroke-width="2.5" stroke-dasharray="2 10" stroke-linecap="round" opacity="0.7"/>
+            <circle cx="20" cy="130" r="7" fill="#38bdf8"/>
+            <circle cx="20" cy="130" r="12" fill="none" stroke="#38bdf8" stroke-width="1.5" opacity="0.4"/>
+            <text x="20" y="158" fill="#94a3b8" font-size="11" font-family="Inter, sans-serif" text-anchor="middle">Store</text>
+            <circle cx="380" cy="60" r="7" fill="#818cf8"/>
+            <circle cx="380" cy="60" r="12" fill="none" stroke="#818cf8" stroke-width="1.5" opacity="0.4"/>
+            <text x="380" y="42" fill="#94a3b8" font-size="11" font-family="Inter, sans-serif" text-anchor="middle">You</text>
+            <g class="route-bike">
+              <circle r="10" fill="#0e1730" stroke="#38bdf8" stroke-width="2"/>
+              <text x="0" y="4" font-size="11" text-anchor="middle">&#128690;</text>
+            </g>
+          </svg>
+        </div>
+        <div class="route-meta">
+          <div>
+            <span>Distance</span>
+            <strong>4.6 km</strong>
+          </div>
+          <div>
+            <span>Predicted time</span>
+            <strong>27 min</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PREDICTION FORM ===================== -->
+<section class="section section-light" id="predict">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow"><i class="fa-solid fa-sliders"></i> Prediction inputs</span>
+      <h2>Tell us about the delivery</h2>
+      <p>Fill in the details below and the model will estimate the delivery time in seconds.</p>
+    </div>
+
+    <div class="form-card">
+      <form action="/predict" method="POST">
+        <div class="form-grid">
+
+          <div class="field">
+            <label for="distance">Distance (km) <span class="req">*</span></label>
+            <input type="number" step="0.1" min="0" id="distance" name="distance" placeholder="e.g. 5.2" required>
+            <i class="fa-solid fa-road field-icon"></i>
+            <span class="field-hint">Enter the total delivery distance in kilometers.</span>
+          </div>
+
+          <div class="field">
+            <label for="prep_time">Preparation Time (min) <span class="req">*</span></label>
+            <input type="number" step="1" min="0" id="prep_time" name="prep_time" placeholder="e.g. 15" required>
+            <i class="fa-solid fa-kitchen-set field-icon"></i>
+            <span class="field-hint">Estimated restaurant preparation time.</span>
+          </div>
+
+          <div class="field">
+            <label for="weather">Weather <span class="req">*</span></label>
+            <select id="weather" name="weather" required>
+              <option value="" disabled selected>Select weather condition</option>
+          <option value="Clear">Clear</option>
+          <option value="Foggy">Foggy</option>
+          <option value="Rainy">Rainy</option>
+          <option value="Snowy">Snowy</option>
+          <option value="Windy">Windy</option>
+            </select>
+            <i class="fa-solid fa-cloud-sun field-icon"></i>
+            <span class="field-hint">Current weather condition during delivery.</span>
+          </div>
+
+          <div class="field">
+            <label for="traffic">Traffic <span class="req">*</span></label>
+            <select id="traffic" name="traffic" required>
+              <option value="" disabled selected>Select traffic level</option>
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+            </select>
+            <i class="fa-solid fa-car-side field-icon"></i>
+            <span class="field-hint">Current traffic congestion.</span>
+          </div>
+
+          <div class="field">
+            <label for="vehicle">Vehicle <span class="req">*</span></label>
+            <select id="vehicle" name="vehicle" required>
+              <option value="" disabled selected>Select vehicle type</option>
+              <option value="Bike">Bike</option>
+              <option value="Scooter">Scooter</option>
+              <option value="Car">Car</option>
+            </select>
+            <i class="fa-solid fa-motorcycle field-icon"></i>
+            <span class="field-hint">Vehicle assigned for delivery.</span>
+          </div>
+
+          <div class="field">
+          <label for="time">Time of Day <span class="req">*</span></label>
+
+            <select id="time" name="time" required>         
+               <option value="" disabled selected>Select time period</option>
+              <option value="Morning">Morning</option>
+              <option value="Afternoon">Afternoon</option>
+              <option value="Evening">Evening</option>
+              <option value="Night">Night</option>
+            </select>
+            <i class="fa-regular fa-clock field-icon"></i>
+            <span class="field-hint">Delivery time period.</span>
+          </div>
+
+        </div>
+
+        <div class="form-submit">
+          <button type="submit" class="btn-primary">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Predict Delivery Time
+          </button>
+          <p class="form-note">Powered by a trained Random Forest Regressor &middot; 92% R&sup2; accuracy</p>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== HOW IT WORKS ===================== -->
+<section class="section section-paper" id="how-it-works">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow"><i class="fa-solid fa-diagram-project"></i> Under the hood</span>
+      <h2>How the prediction works</h2>
+      <p>Six real-world signals are fed into a trained ensemble model to produce one estimate.</p>
+    </div>
+    <div class="explain-wrap">
+      <ul class="explain-list">
+        <li>
+          <span class="num">1</span>
+          <div><strong>Distance</strong><p>Longer routes add more travel time to the estimate.</p></div>
+        </li>
+        <li>
+          <span class="num">2</span>
+          <div><strong>Preparation Time</strong><p>Time the order spends being prepared before pickup.</p></div>
+        </li>
+        <li>
+          <span class="num">3</span>
+          <div><strong>Weather &amp; Traffic</strong><p>Poor weather and heavy traffic slow the rider down.</p></div>
+        </li>
+        <li>
+          <span class="num">4</span>
+          <div><strong>Vehicle &amp; Time of Day</strong><p>Vehicle type and time of day shape average speed.</p></div>
+        </li>
+      </ul>
+      <div class="explain-panel">
+        <h3><i class="fa-solid fa-brain"></i>&nbsp; Random Forest Regressor</h3>
+        <p>
+          The prediction is generated using a trained Random Forest machine learning model.
+          It combines the output of many decision trees, each trained on a slightly
+          different view of historical delivery data, and averages their predictions
+          into one reliable estimate.
+        </p>
+        <span class="model-chip"><i class="fa-solid fa-circle-check"></i> 92% R&sup2; on held-out data</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== MODEL INFO ===================== -->
+<section class="section section-light" id="model">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow"><i class="fa-solid fa-microchip"></i> Model card</span>
+      <h2>What's running behind the scenes</h2>
+    </div>
+    <div class="model-grid">
+      <div class="model-item">
+        <i class="fa-solid fa-tree"></i>
+        <div class="label">Algorithm</div>
+        <div class="value">Random Forest Regressor</div>
+      </div>
+      <div class="model-item">
+        <i class="fa-solid fa-database"></i>
+        <div class="label">Dataset</div>
+        <div class="value">5,000 Synthetic Records</div>
+      </div>
+      <div class="model-item">
+        <i class="fa-solid fa-bullseye"></i>
+        <div class="label">Model Accuracy (R&sup2;)</div>
+        <div class="value">92%</div>
+      </div>
+      <div class="model-item">
+        <i class="fa-solid fa-chart-line"></i>
+        <div class="label">Prediction Type</div>
+        <div class="value">Regression</div>
+      </div>
+      <div class="model-item">
+        <i class="fa-brands fa-python"></i>
+        <div class="label">Language</div>
+        <div class="value">Python</div>
+      </div>
+      <div class="model-item">
+        <i class="fa-solid fa-flask"></i>
+        <div class="label">Framework</div>
+        <div class="value">Flask</div>
+      </div>
+      <div class="model-item">
+        <i class="fa-solid fa-box"></i>
+        <div class="label">Serialization</div>
+        <div class="value">Joblib</div>
+      </div>
+      <div class="model-item">
+        <i class="fa-solid fa-table"></i>
+        <div class="label">Data Handling</div>
+        <div class="value">Pandas &amp; Scikit-learn</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FOOTER ===================== -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <a href="/" class="brand">
+          <span class="brand-mark"><i class="fa-solid fa-route"></i></span>
+          AI Delivery Time Prediction
+        </a>
+        <p>Developed using Machine Learning &amp; Flask. Estimating delivery time from distance, weather, traffic, vehicle and time of day.</p>
+      </div>
+      <div class="footer-stack">
+        <div class="footer-col">
+          <h4>Product</h4>
+          <ul>
+            <li><a href="#predict">Prediction</a></li>
+            <li><a href="#how-it-works">How it works</a></li>
+            <li><a href="#model">Model card</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Stack</h4>
+          <ul>
+            <li><a href="#">Python &amp; Flask</a></li>
+            <li><a href="#">Scikit-learn</a></li>
+            <li><a href="#">Pandas &amp; Joblib</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 AI Delivery Time Prediction. All rights reserved.</span>
+      <span class="stack-note"><i class="fa-solid fa-code"></i>Built with Flask + Random Forest</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

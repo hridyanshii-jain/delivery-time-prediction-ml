@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual Environment
+venv/
+env/
+.venv/
+
+# Environment Variables
+.env
+
+# VS Code
+.vscode/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Uploaded files
+uploads/
+
+# Generated prediction files
+prediction.csv
+
+# Model files (if large)
+*.pkl
+*.joblib
+
+# OS files
+.DS_Store
+Thumbs.db
